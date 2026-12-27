@@ -57,7 +57,7 @@ set(INSTALL_DATAROOTDIR
 
 # --- 1. Versioning & Variables ---
 set(SQLITE_RELEASE_YEAR "2026")
-set(SQLITE_VERSION "3530400") # Version 3.53.4
+set(SQLITE_VERSION "3550000") # Version 3.55.0
 
 # --- 2. SQLEAN_VERSION via Git ---
 find_package(Git)
@@ -219,7 +219,7 @@ install(EXPORT sqlean-targets
   NAMESPACE sqlean::
   DESTINATION lib/cmake/sqlean
 )
-# SQLITE_VERSION is Mmmpp00, e.g. 3530400 for 3.53.4
+# SQLITE_VERSION is Mmmpp00, e.g. 3550000 for 3.55.0
 math(EXPR _sqlite_major "${SQLITE_VERSION} / 1000000")
 math(EXPR _sqlite_minor "(${SQLITE_VERSION} / 10000) % 100")
 math(EXPR _sqlite_patch "(${SQLITE_VERSION} / 100) % 100")
