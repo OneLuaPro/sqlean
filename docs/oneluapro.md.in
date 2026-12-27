@@ -1,0 +1,41 @@
+# sqlean in OneLuaPro
+
+OneLuaPro contains SQLite @SQLITE_DOTTED_VERSION@ together with the extensions of [sqlean](https://github.com/nalgeon/sqlean), version @SQLEAN_VERSION@. Both are part of the Lua modules [lsqlite3](../lsqlite3/lsqlite3.html) and [luasql.sqlite3](../luasql/manual/04-sqlite3.md.html).
+
+## Use in Lua
+
+Every new database connection has all functions of this page. There is nothing to download, to install or to load.
+
+With `lsqlite3`:
+
+```lua
+local sqlite3 = require "lsqlite3"
+local db = sqlite3.open_memory()
+for median in db:urows("SELECT stats_median(value) FROM stats_seq(1, 99)") do
+   print(median)   --> 50.0
+end
+db:close()
+```
+
+With `luasql.sqlite3`:
+
+```lua
+local luasql = require "luasql.sqlite3"
+local env = luasql.sqlite3()
+local conn = assert(env:connect(":memory:"))
+local cur = assert(conn:execute("SELECT text_upper('äöü')"))
+print(cur:fetch())   --> ÄÖÜ
+cur:close()
+conn:close()
+env:close()
+```
+
+The chapters below are the documentation of sqlean itself. Its examples were made with the SQLite command line shell: the text after the prompt `sqlite>` is the SQL statement for Lua. `select sqlean_version()` and `select sqlite_version()` return the versions in use.
+
+## Differences to standard SQLite
+
+The module [unicode](unicode.md) replaces a part of SQLite: `lower()`, `upper()`, `LIKE` and the collation `NOCASE` know all letters here, not only A to Z.
+
+This module is deprecated, and sqlean 0.29.0 and later do not have it any more. In new scripts, use `text_lower()`, `text_upper()`, `text_like()` and the collation `text_nocase` of the module [text](text.md) instead.
+
+The module `ipaddr` of sqlean does not exist on Windows and is not included.

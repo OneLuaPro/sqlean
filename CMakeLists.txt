@@ -247,55 +247,33 @@ install(FILES
   DESTINATION lib/cmake/sqlean
 )
 
-# --- 9. Documentation Build Target (Pandoc) ---
+# --- 9. Documentation (Pandoc) ---
+# sqlean.html = introduction for OneLuaPro + upstream's docs/*.md. The filter
+# docs/oneluapro.lua adapts upstream's files, they stay unchanged here.
 find_program(PANDOC_EXECUTABLE pandoc DOC "Path to pandoc executable")
-if(PANDOC_EXECUTABLE)
-  # Collect all markdown files from the docs directory
-  # file(GLOB DOC_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/docs/*.md")
-  set(DOC_SOURCES 
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/crypto.md" 
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/define.md" 
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/fileio.md" 
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/fuzzy.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/ipaddr.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/math.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/regexp.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/stats.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/text.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/time.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/uuid.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/vsv.md"
-  )
-    
-  # Define the output path in the build directory
-  set(DOC_OUTPUT_HTML "${PROJECT_BINARY_DIR}/sqlean.html")
-    
-  # Define paths to the required styling components
-  set(DOC_CSS "${CMAKE_CURRENT_SOURCE_DIR}/docs/github-markdown.css")
-  set(DOC_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/docs/header.html")
-  set(DOC_FOOTER "${CMAKE_CURRENT_SOURCE_DIR}/docs/footer.html")
-
-  add_custom_target(docs
-    COMMAND ${PANDOC_EXECUTABLE} 
-    ${DOC_SOURCES} 
-    -s 
-    --toc 
-    --embed-resources 
-    --metadata title=Sqlean
-    --css "${DOC_CSS}" 
-    -H "${DOC_HEADER}" 
-    -A "${DOC_FOOTER}" 
-    -o "${DOC_OUTPUT_HTML}"
-    # Ensure the target is rebuilt if any source or style file changes
-    DEPENDS ${DOC_SOURCES} "${DOC_CSS}" "${DOC_HEADER}" "${DOC_FOOTER}"
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    COMMENT "Generating bundled GitHub-style HTML documentation..."
-    VERBATIM
-  )
-  add_dependencies(sqlean docs)
-
-  # Make the documentation part of the installation process
-  install(FILES "${DOC_OUTPUT_HTML}" DESTINATION "${INSTALL_DOCDIR}" OPTIONAL)
-else()
-  message(FATAL_ERROR "Pandoc not found - documentation target 'docs' will not be created.")
+if(NOT PANDOC_EXECUTABLE)
+  message(FATAL_ERROR "Pandoc not found, it is needed to create sqlean.html.")
 endif()
+# One chapter for each module in ALL_SRC. ipaddr is not part of the Windows build.
+set(DOC_CHAPTERS
+  docs/crypto.md docs/define.md docs/fileio.md docs/fuzzy.md docs/math.md
+  docs/regexp.md docs/stats.md docs/text.md docs/time.md docs/unicode.md
+  docs/uuid.md docs/vsv.md
+)
+set(DOC_INTRO "${CMAKE_CURRENT_BINARY_DIR}/oneluapro.md")
+set(SQLITE_DOTTED_VERSION ${_sqlite_major}.${_sqlite_minor}.${_sqlite_patch})
+configure_file(docs/oneluapro.md.in "${DOC_INTRO}" @ONLY)
+set(SQLEAN_HTML "${CMAKE_CURRENT_BINARY_DIR}/sqlean.html")
+add_custom_command(
+  OUTPUT "${SQLEAN_HTML}"
+  COMMAND ${PANDOC_EXECUTABLE} "${DOC_INTRO}" ${DOC_CHAPTERS}
+  -f gfm -t html5 -s --metadata title=sqlean --metadata lang=en
+  --lua-filter docs/oneluapro.lua --toc --toc-depth=2
+  --embed-resources --css docs/sqlean.css -o "${SQLEAN_HTML}"
+  DEPENDS "${DOC_INTRO}" ${DOC_CHAPTERS} docs/oneluapro.lua docs/sqlean.css
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  COMMENT "Converting docs/*.md to sqlean.html"
+  VERBATIM
+)
+add_custom_target(sqlean_doc ALL DEPENDS "${SQLEAN_HTML}")
+install(FILES "${SQLEAN_HTML}" DESTINATION ${INSTALL_DOCDIR} COMPONENT doc)
